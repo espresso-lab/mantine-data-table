@@ -47,10 +47,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@mantine/core": "^9.8.2",
-    "@mantine/dates": "^9.8.2",
-    "@mantine/form": "^9.8.2",
-    "@mantine/hooks": "^9.8.2",
+    "@mantine/core": "^9.8.3",
+    "@mantine/dates": "^9.8.3",
+    "@mantine/form": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
     "@tabler/icons-react": "^3.53.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -73,7 +73,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
-    "mantine-datatable": "^9.8.4"
+    "mantine-datatable": "^9.8.5"
   },
   "overrides": {
     "minimatch@^10": "^11.0.5"
