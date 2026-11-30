@@ -34,6 +34,7 @@ export type {
   SearchConfig,
 } from "./DataTable/DataTable.tsx";
 export { DataTable } from "./DataTable/DataTable.tsx";
+export type { DeletePreview } from "./DataTable/DeleteModal.tsx";
 export { PageHeader } from "./DataTable/PageHeader.tsx";
 export type { PageHeaderProps } from "./DataTable/PageHeader.tsx";
 export { BreadcrumbProvider, Breadcrumbs } from "./DataTable/Breadcrumbs.tsx";

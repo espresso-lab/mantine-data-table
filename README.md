@@ -155,6 +155,7 @@ A field describes both a table column and a form input.
 | `rowExpansion` | Expandable rows (see below). |
 | `noRecordsText` | Empty-table text; a search without hits says so on its own. |
 | `defaultSort`, `queryParams`, `onRowClick`, `canUpdate`, `canDelete`, `deleteConfirmMessage` | Optional. |
+| `deletePreview` | Asked when the delete dialog opens, returns `{ message, deletable }`: the dialog shows `message`, deletes only `deletable`, and keeps „Löschen“ disabled while asking and when nothing may go — `message` says why. |
 
 ## Building blocks
 

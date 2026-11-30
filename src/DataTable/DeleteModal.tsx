@@ -1,6 +1,13 @@
-import { Alert, Button, Group, Text } from "@mantine/core";
+import { Alert, Button, Group, Skeleton, Stack, Text } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
 import { BaseEntity, useDeleteOne } from "../Hooks/useApi";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+
+/** What deleting the chosen records would do: the text of the dialog and the records that may actually go. */
+export interface DeletePreview<T> {
+  message: ReactNode;
+  deletable: T[];
+}
 
 export interface DeleteModalProps<T> {
   onClose: () => void;
@@ -10,6 +17,7 @@ export interface DeleteModalProps<T> {
   apiPath: string;
   selectedRecords: T[];
   confirmMessage?: (records: T[]) => ReactNode;
+  preview?: (records: T[]) => Promise<DeletePreview<T>>;
   recordLabel?: (record: T) => string;
 }
 
@@ -30,6 +38,7 @@ export function DeleteModal<T extends BaseEntity>({
   onDeleted,
   selectedRecords,
   confirmMessage,
+  preview,
   recordLabel,
 }: DeleteModalProps<T>) {
   const { mutateAsync: del } = useDeleteOne(apiPath, queryKey, connectedQueryKeys);
@@ -37,6 +46,16 @@ export function DeleteModal<T extends BaseEntity>({
   const [records, setRecords] = useState<T[]>(selectedRecords);
   const [failures, setFailures] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  const check = useQuery({
+    queryKey: [...queryKey, "delete-preview", ...selectedRecords.map((record) => String(record.id))],
+    queryFn: () => (preview ? preview(selectedRecords) : Promise.resolve(null)),
+    enabled: !!preview,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
 
   useEffect(() => {
     if (!records.length) {
@@ -44,9 +63,40 @@ export function DeleteModal<T extends BaseEntity>({
     }
   }, [onClose, records]);
 
+  useEffect(() => {
+    if (failures.length) cancelButton.current?.focus();
+  }, [failures]);
+
   if (!records.length) {
     return <></>;
   }
+
+  const checking = !!preview && check.isPending;
+  const deletable = check.data
+    ? records.filter((record) => check.data?.deletable.some((allowed) => allowed.id === record.id))
+    : records;
+
+  const message = () => {
+    if (checking) {
+      return (
+        <Stack gap={4}>
+          <Skeleton height={14} />
+          <Skeleton height={14} width="70%" />
+        </Stack>
+      );
+    }
+    if (check.data && !failures.length) return check.data.message;
+    const fallback = confirmMessage ? confirmMessage(records) : defaultMessage(records, recordLabel);
+    if (!check.isError) return fallback;
+    return (
+      <Stack gap="xs">
+        {fallback}
+        <Text size="sm" c="dimmed">
+          Was beim Löschen mitgelöscht wird, ließ sich nicht prüfen.
+        </Text>
+      </Stack>
+    );
+  };
 
   return (
     <>
@@ -69,27 +119,27 @@ export function DeleteModal<T extends BaseEntity>({
       )}
 
       <Text component="div" size="sm">
-        {confirmMessage ? confirmMessage(records) : defaultMessage(records, recordLabel)}
+        {message()}
       </Text>
       <Group mt="md" justify="flex-end" gap="xs">
-        <Button onClick={onClose} variant="default" disabled={isDeleting}>
+        <Button ref={cancelButton} onClick={onClose} variant="default" disabled={isDeleting}>
           Abbrechen
         </Button>
         <Button
           color="red"
           loading={isDeleting}
+          disabled={checking || deletable.length === 0}
           onClick={async () => {
             setIsDeleting(true);
             const results = await Promise.allSettled(
-              records.map((record) => del(record.id)),
+              deletable.map((record) => del(record.id)),
             );
+            const failed = deletable.filter((_, index) => results[index].status === "rejected");
             const reasons = results.flatMap((result) =>
               result.status === "rejected" ? [result.reason] : [],
             );
-            onDeleted?.(records.filter((_, index) => results[index].status === "fulfilled"));
-            setRecords(
-              records.filter((_, index) => results[index].status === "rejected"),
-            );
+            onDeleted?.(deletable.filter((_, index) => results[index].status === "fulfilled"));
+            setRecords(failed);
             setFailures([
               ...new Set(
                 reasons.map((reason) =>

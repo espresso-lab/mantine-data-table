@@ -22,7 +22,7 @@ import { CreateModal } from "./CreateModal";
 import { IconChevronDown, IconChevronRight, IconPlus, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { DataTable as MantineDataTable, DataTableColumn, DataTableSortStatus, getValueAtPath } from "mantine-datatable";
 import { UpdateModal } from "./UpdateModal.tsx";
-import { DeleteModal } from "./DeleteModal.tsx";
+import { DeleteModal, DeletePreview } from "./DeleteModal.tsx";
 import { usePageState } from "../Hooks/usePageState.ts";
 import { DataTablePagination, defaultQuery, footerProps, pageOf, pagingOf, ServerPaging } from "../utils/pagination";
 import { sortData } from "../utils/sort";
@@ -168,6 +168,8 @@ export interface DataTableProps<T extends BaseEntity> {
   mobileCards?: boolean;
   noRecordsText?: string;
   deleteConfirmMessage?: (records: T[]) => React.ReactNode;
+  /** Asked when the delete dialog opens: its text and the records that may go. „Löschen“ stays disabled while it runs and when none may go. */
+  deletePreview?: (records: T[]) => Promise<DeletePreview<T>>;
   editRecordId?: string | null;
   onEditRecordIdChange?: (id: string | null) => void;
 }
@@ -220,6 +222,7 @@ export function DataTable<T extends BaseEntity>({
   mobileCards = false,
   noRecordsText,
   deleteConfirmMessage,
+  deletePreview,
   editRecordId,
   onEditRecordIdChange,
 }: DataTableProps<T>) {
@@ -787,6 +790,7 @@ export function DataTable<T extends BaseEntity>({
             apiPath={effectiveMutationApiPath}
             selectedRecords={deleteRecords}
             confirmMessage={deleteConfirmMessage}
+            preview={deletePreview}
             recordLabel={recordLabel}
           />
         )}
