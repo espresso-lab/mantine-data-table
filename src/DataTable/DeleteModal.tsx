@@ -7,6 +7,8 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 export interface DeletePreview<T> {
   message: ReactNode;
   deletable: T[];
+  /** The confirm button's verb when it does something other than delete, such as „Deaktivieren“. */
+  confirmLabel?: string;
 }
 
 export interface DeleteModalProps<T> {
@@ -150,7 +152,7 @@ export function DeleteModal<T extends BaseEntity>({
             setIsDeleting(false);
           }}
         >
-          Löschen
+          {check.data?.confirmLabel ?? "Löschen"}
         </Button>
       </Group>
     </>
